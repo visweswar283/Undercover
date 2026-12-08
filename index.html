@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Undercover &amp; Mr. White</title>
+<meta name="claude:search" content="A party game page for playing Undercover and Mr. White with friends, each on their own phone. The host picks an easy, medium or hard word level and creates a short game code, every player joins with the code and a seat number, then holds a card to secretly see their word. A tracker screen handles voting eliminations, Mr. White's final guess and the winner. Bold red party-box look with cartoon spy characters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, playful party-game box; short words, big buttons
+   IDEA: the game's own card box: a red lid, white cards you hold to your chest
+   PICTURE: three cartoon players, one in shades (undercover), one blank white figure (Mr. White)
+   COLOUR and TYPE: tomato red ground, white cards, black ink, yellow accent; Archivo Black + Rubik
+   LAYOUT: one centred column of cards, phone-first, 44px+ targets */
+:root{color-scheme:light dark;--bg:light-dark(#e8392b,#1a0c0b);--card:light-dark(#fff,#2a1615);--ink:light-dark(#1b1212,#f7eeee);--soft:light-dark(#6d5a58,#c2adab);--line:light-dark(#eadcda,#43302e);--red:light-dark(#e8392b,#ff5a47);--yel:#ffd23f;--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+.card{background:var(--card);border-radius:22px;padding:22px;margin-top:16px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:14px;font:700 17px Rubik,sans-serif;cursor:pointer;margin-top:10px;background:var(--ink);color:var(--card)}
+.btn.red{background:var(--red);color:var(--on)}.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:focus-visible,input:focus-visible,.seat:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.muted{color:var(--soft);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.hero{color:var(--on);text-align:center;padding-top:8px}
+.hero h1{font-size:clamp(34px,10vw,50px)}
+.hero h1 span{color:var(--yel)}
+.hero svg{width:100%;max-width:400px;height:auto;display:block;margin:10px auto 0}
+.top{display:flex;align-items:center;justify-content:space-between;color:var(--on);gap:10px}
+.top b{font-family:"Archivo Black",sans-serif;font-weight:400;font-size:20px}
+.back{background:rgba(255,255,255,.18);color:var(--on);border:0;border-radius:12px;min-height:44px;padding:0 16px;font:500 15px Rubik,sans-serif;cursor:pointer}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details li{margin:6px 0}
+</style>
+
+<!-- HOME -->
+<section id="v-home">
+  <header class="hero">
+    <h1>Undercover <span>&amp;</span> Mr.&nbsp;White</h1>
+    <svg viewBox="0 0 400 210" role="img" aria-label="Three players: a civilian, an undercover agent in sunglasses and a blank Mr. White">
+      <defs>
+        <g id="body"><path d="M-46 210 C-46 150 -30 128 0 128 C30 128 46 150 46 210Z"/><circle cy="88" r="40"/></g>
+      </defs>
+      <ellipse cx="200" cy="206" rx="190" ry="10" fill="rgba(0,0,0,.18)"/>
+      <g transform="translate(80,0)" fill="#ffd23f"><use href="#body"/><circle cx="-13" cy="84" r="5" fill="#1b1212"/><circle cx="13" cy="84" r="5" fill="#1b1212"/><path d="M-12 102 Q0 112 12 102" stroke="#1b1212" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+      <g transform="translate(320,0)" fill="#1b1212"><use href="#body"/><rect x="-34" y="74" width="30" height="16" rx="6" fill="#ffd23f"/><rect x="4" y="74" width="30" height="16" rx="6" fill="#ffd23f"/><rect x="-6" y="78" width="12" height="4" fill="#ffd23f"/><path d="M-14 106 H14" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/><path d="M-30 136 L0 168 L30 136" stroke="#e8392b" stroke-width="8" fill="none"/></g>
+      <g transform="translate(200,-14) scale(1.12)" fill="#fff"><use href="#body"/><text y="104" text-anchor="middle" font-family="Archivo Black,Impact,sans-serif" font-size="46" fill="#e8392b">?</text><rect x="-44" y="44" width="88" height="10" rx="5" fill="#fff"/><rect x="-28" y="12" width="56" height="38" rx="8" fill="#fff"/><rect x="-28" y="36" width="56" height="8" fill="#e8392b"/></g>
+    </svg>
+  </header>
+  <div class="card">
+    <button class="btn red" id="goHost">Host a game</button>
+    <button class="btn" id="goJoin">Join with a code</button>
+    <details style="margin-top:12px">
+      <summary>How to play</summary>
+      <ol style="padding-left:20px;margin:0">
+        <li>The host taps <b>Host a game</b>, picks how many Undercovers and Mr. Whites, and reads the code out loud.</li>
+        <li>Everyone opens this page on their own phone, taps <b>Join</b>, enters the code and their seat number (go round the circle: 1, 2, 3…).</li>
+        <li>Hold your card to see your secret word. Civilians share one word; the Undercover gets a similar one and doesn't know they're different. Mr. White gets no word.</li>
+        <li>Starting with the named seat, each player gives one clue about their word. Then everyone votes someone out.</li>
+        <li>Use the <b>Tracker</b> on one phone to reveal who was eliminated. If a Mr. White is caught, they get one guess at the civilians' word to steal the win.</li>
+        <li>Civilians win by removing every Undercover and Mr. White. The impostors win if they survive until only one civilian is left.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<style>
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-of-type{border:0}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:700 22px Rubik,sans-serif;cursor:pointer}
+.step output{width:36px;text-align:center;font:400 24px "Archivo Black",sans-serif}
+.tog{width:60px;height:34px;border-radius:20px;border:0;background:var(--line);position:relative;cursor:pointer}
+.tog::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
+.tog[aria-pressed=true]{background:var(--red)}.tog[aria-pressed=true]::after{left:30px}
+.code{font:400 clamp(44px,15vw,64px) "Archivo Black",sans-serif;letter-spacing:.08em;text-align:center;color:var(--red);margin:6px 0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.seg button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font:700 15px Rubik,sans-serif;cursor:pointer}.seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--on)}
+.warn{color:var(--red);font-weight:500;font-size:14px;min-height:20px}
+</style>
+
+<!-- HOST -->
+<section id="v-host" hidden>
+  <div class="top"><button class="back" data-go="home">← Back</button><b>New game</b><span></span></div>
+  <div class="card" id="hostSetup">
+    <div style="padding-bottom:12px;border-bottom:1px solid var(--line)"><b>Word level</b><div class="muted" id="lvHint"></div><div class="seg" id="seg"><button data-l="0">Easy</button><button data-l="1">Medium</button><button data-l="2">Hard</button></div></div>
+    <div class="row"><div><b>Players</b><div class="muted">Everyone, you included</div></div><div class="step"><button data-k="p" data-d="-1" aria-label="Fewer players">−</button><output id="oP">6</output><button data-k="p" data-d="1" aria-label="More players">+</button></div></div>
+    <div class="row"><div><b>Undercovers</b><div class="muted">Get a similar word</div></div><div class="step"><button data-k="u" data-d="-1" aria-label="Fewer undercovers">−</button><output id="oU">1</output><button data-k="u" data-d="1" aria-label="More undercovers">+</button></div></div>
+    <div class="row"><div><b>Mr. Whites</b><div class="muted">Get no word at all</div></div><div class="step"><button data-k="w" data-d="-1" aria-label="Fewer Mr. Whites">−</button><output id="oW">1</output><button data-k="w" data-d="1" aria-label="More Mr. Whites">+</button></div></div>
+    <p class="muted" id="mix" style="margin:12px 0 0"></p>
+    <p class="warn" id="hostWarn"></p>
+    <button class="btn red" id="create">Create game code</button>
+  </div>
+  <div class="card" id="hostDone" hidden>
+    <p class="muted" style="margin:0;text-align:center">Read this code to your friends</p>
+    <div class="code" id="hostCode"></div>
+    <p class="muted" style="text-align:center;margin-top:0" id="hostSum"></p>
+    <button class="btn red" id="hostPlay">Join as a player</button>
+    <button class="btn" id="hostTrack">Open the tracker</button>
+    <button class="btn ghost" id="hostNew">Change settings</button>
+  </div>
+</section>
+
+<style>
+#codeIn{width:100%;min-height:64px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);font:400 34px "Archivo Black",sans-serif;text-align:center;letter-spacing:.12em;text-transform:uppercase}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;margin-top:10px}
+.seat{min-height:56px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);font:400 22px "Archivo Black",sans-serif;cursor:pointer}
+.seat:hover{border-color:var(--red)}
+</style>
+
+<!-- JOIN -->
+<section id="v-join" hidden>
+  <div class="top"><button class="back" data-go="home">← Back</button><b>Join game</b><span></span></div>
+  <div class="card">
+    <label for="codeIn"><b>Game code</b></label>
+    <input id="codeIn" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="••••••">
+    <p class="warn" id="joinWarn"></p>
+    <div id="seatBox" hidden>
+      <b>Pick your seat</b>
+      <div class="muted">Go round the circle so nobody shares a number.</div>
+      <div class="seats" id="seats"></div>
+    </div>
+    <button class="btn ghost" id="joinTrack" hidden>Open the tracker instead</button>
+  </div>
+</section>
+
+<style>
+.flip{margin-top:16px;aspect-ratio:3/4;max-height:60vh;width:100%;border-radius:26px;border:0;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;position:relative;overflow:hidden;background:var(--ink);color:var(--card);box-shadow:0 12px 0 rgba(0,0,0,.22);display:grid;place-items:center;padding:24px;font:inherit}
+.flip .face{display:grid;gap:10px;justify-items:center;text-align:center}
+.flip .pat{position:absolute;inset:0;opacity:.08;background:repeating-linear-gradient(45deg,currentColor 0 12px,transparent 12px 28px)}
+.flip.on{background:#fff;color:#1b1212}
+.flip.on.mw{background:var(--yel)}
+.word{font:400 clamp(36px,12vw,58px) "Archivo Black",sans-serif;line-height:1;word-break:break-word}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--on);margin-top:14px;font-weight:500}
+.starts{background:var(--yel);color:#1b1212;border-radius:14px;padding:12px 16px;margin-top:14px;font-weight:500}
+</style>
+
+<!-- PLAYER -->
+<section id="v-play" hidden>
+  <div class="top"><button class="back" data-go="home">← Leave</button><b id="plCode"></b><span></span></div>
+  <div class="meta"><span id="plSeat"></span><span id="plRound"></span></div>
+  <button class="flip" id="flip" aria-label="Press and hold to see your word">
+    <span class="pat"></span>
+    <span class="face" id="faceOff"><span style="font-size:15px;opacity:.75">Hide your screen, then</span><span class="big" style="font-size:32px">Press &amp; hold to see your word</span></span>
+    <span class="face" id="faceOn" hidden><span id="wLbl" style="font-size:15px">Your word</span><span class="word" id="wTxt"></span><span id="wHint" style="font-size:14px;max-width:26ch"></span></span>
+  </button>
+  <div class="starts" id="plStart"></div>
+  <div class="card">
+    <button class="btn red" id="plNext">Next round (new words)</button>
+    <button class="btn ghost" id="plPrev">Back a round</button>
+    <p class="muted" style="margin:10px 0 0">Everyone taps <b>Next round</b> together and checks the round number matches.</p>
+  </div>
+</section>
+
+<style>
+.plist{list-style:none;margin:0;padding:0}
+.pl{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pl .n{font:400 20px "Archivo Black",sans-serif;text-align:center}
+.pl input{width:100%;min-height:44px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:16px Rubik,sans-serif;padding:0 10px}
+.pl button{min-height:44px;border-radius:12px;border:0;background:var(--ink);color:var(--card);font:700 14px Rubik,sans-serif;padding:0 12px;cursor:pointer}
+.pl.out{opacity:.55}.pl.out input{text-decoration:line-through}
+.tag{display:inline-block;border-radius:10px;padding:6px 10px;font:700 13px Rubik,sans-serif;white-space:nowrap}
+.t-civ{background:#dff3e4;color:#14532d}.t-uc{background:#1b1212;color:#ffd23f}.t-mw{background:#fff;color:#e8392b;border:2px solid #e8392b}
+.banner{border-radius:18px;padding:18px;margin-top:16px;background:var(--yel);color:#1b1212}
+.banner h2{font-size:28px}
+#guessIn{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:18px Rubik,sans-serif;padding:0 12px;margin-top:8px}
+</style>
+
+<!-- TRACKER -->
+<section id="v-track" hidden>
+  <div class="top"><button class="back" data-go="home">← Leave</button><b id="trCode"></b><span id="trRound" style="font-weight:500"></span></div>
+  <div class="starts" id="trStart"></div>
+  <div class="banner" id="mwBox" hidden>
+    <h2 id="mwHead">Mr. White is out!</h2>
+    <p style="margin:6px 0 0">They get one guess at the civilians' word. Hand them this phone.</p>
+    <input id="guessIn" autocomplete="off" placeholder="Type the guess">
+    <button class="btn" id="guessGo">Check guess</button>
+    <p class="warn" id="guessMsg" style="color:#1b1212"></p>
+  </div>
+  <div class="banner" id="winBox" hidden><h2 id="winTxt"></h2><p id="winWords" style="margin:8px 0 0"></p></div>
+  <div class="card">
+    <b>Players</b>
+    <div class="muted">Add names if you like. Tap <b>Out</b> after each vote to reveal that player's role.</div>
+    <ul class="plist" id="plist"></ul>
+    <button class="btn ghost" id="trUndo">Undo last elimination</button>
+    <button class="btn red" id="trNext">Next round (new words)</button>
+  </div>
+</section>
+
+</div>
+<script>
+{
+const A="ABCDEFGHJKLMNPQRSTUVWXYZ";
+const LV={easy:"Cat|Dog,Apple|Banana,Car|Bus,Sun|Moon,Pizza|Burger,Beach|Mountain,Coffee|Tea,Rain|Snow,Train|Plane,Shoes|Socks,Chair|Table,Pen|Pencil,Book|Newspaper,Bed|Sofa,Milk|Juice,Ice cream|Cake,Lion|Tiger,Fish|Bird,Doctor|Teacher,Spoon|Fork,Hat|Scarf,Phone|Laptop,Guitar|Drums,Football|Basketball,Chocolate|Candy,Tree|Flower,River|Ocean,Cow|Horse,Bread|Rice,Orange|Lemon,Window|Door,Shirt|Pants,Clock|Calendar,Kitchen|Bedroom,Teeth|Hair,Hand|Foot,Eye|Ear,Rabbit|Mouse,Elephant|Giraffe,Monkey|Gorilla,Frog|Turtle,Duck|Chicken,Bee|Fly,Ant|Spider,Pig|Sheep,Shark|Whale,Egg|Cheese,Soup|Salad,Sandwich|Hot dog,Pasta|Noodles,Cookie|Brownie,Strawberry|Cherry,Grapes|Blueberries,Watermelon|Pineapple,Carrot|Potato,Tomato|Cucumber,Water|Soda,Breakfast|Dinner,Morning|Night,Summer|Winter,Birthday|Wedding,Christmas|Halloween,School|Hospital,Park|Zoo,Supermarket|Mall,Cinema|Library,Police|Firefighter,Chef|Waiter,Pilot|Driver,Singer|Actor,Baby|Grandpa,Mom|Aunt,Brother|Cousin,King|Queen,Ghost|Monster,Robot|Alien,Star|Planet,Cloud|Rainbow,Fire|Ice,Boat|Ship,Bicycle|Skateboard,Truck|Tractor,Helicopter|Rocket,Toothbrush|Toothpaste,Soap|Shampoo,Towel|Blanket,Pillow|Mattress,Mirror|Picture,Lamp|Candle,Fridge|Oven,TV|Radio,Camera|Phone,Key|Lock,Ball|Balloon,Kite|Frisbee,Doll|Teddy bear,Puzzle|Lego,Chess|Cards,Swimming|Running,Dancing|Singing,Painting|Drawing,Bag|Box,Glasses|Sunglasses,Watch|Ring,Umbrella|Raincoat,Jacket|Sweater,Gloves|Mittens,Boots|Sandals,Hammer|Saw,Scissors|Knife,Plate|Bowl,Cup|Glass,Bottle|Can,Salt|Pepper,Sugar|Honey,Butter|Jam,Popcorn|Chips,Pancake|Waffle,Tent|House,Farm|Garden,Desert|Jungle,Island|Lake,Snowman|Sandcastle,Dinosaur|Dragon,Pirate|Cowboy,Superhero|Villain,Nurse|Dentist,Bank|Post office,Airport|Bus stop,Hotel|Hostel,Bridge|Tunnel,Road|Railway,Football|Tennis,Golf|Bowling,Mango|Papaya,Samosa|Pakora,Chai|Lassi,Cricket|Baseball".split(",").map(x=>x.split("|")),medium:"Lion|Leopard,Wolf|Fox,Owl|Eagle,Crocodile|Alligator,Dolphin|Seal,Penguin|Puffin,Butterfly|Moth,Bee|Wasp,Rat|Hamster,Donkey|Mule,Camel|Llama,Deer|Moose,Octopus|Squid,Crab|Lobster,Pigeon|Parrot,Snake|Lizard,Coffee|Hot chocolate,Wine|Beer,Whiskey|Vodka,Yogurt|Cream,Muffin|Cupcake,Pie|Tart,Donut|Bagel,Croissant|Toast,Sushi|Dumpling,Taco|Burrito,Curry|Stew,Steak|Ribs,Ketchup|Mustard,Mayonnaise|Ranch,Biryani|Pulao,Dosa|Idli,Chapati|Naan,Paneer|Tofu,Jalebi|Gulab jamun,Peach|Apricot,Plum|Fig,Lime|Lemon,Raspberry|Blackberry,Melon|Cantaloupe,Onion|Garlic,Broccoli|Cauliflower,Spinach|Lettuce,Pumpkin|Squash,Peas|Beans,Guitar|Ukulele,Violin|Cello,Trumpet|Saxophone,Piano|Organ,Flute|Clarinet,Rock|Jazz,Rap|Pop,Concert|Festival,Theatre|Opera,Museum|Gallery,Castle|Palace,Church|Temple,Village|Town,Apartment|Condo,Cabin|Cottage,Hotel|Motel,Train|Subway,Taxi|Uber,Motorcycle|Scooter,Canoe|Kayak,Yacht|Sailboat,Submarine|Ferry,Skiing|Snowboarding,Surfing|Sailing,Boxing|Wrestling,Karate|Judo,Yoga|Pilates,Hiking|Camping,Fishing|Hunting,Badminton|Tennis,Volleyball|Handball,Rugby|American football,Hockey|Lacrosse,Marathon|Sprint,Gym|Spa,Facebook|Instagram,WhatsApp|Telegram,Netflix|YouTube,TikTok|Snapchat,Google|Bing,Amazon|eBay,iPhone|Android,PlayStation|Xbox,Email|Letter,Text message|Voicemail,Laptop|Tablet,Keyboard|Mouse,Printer|Scanner,Headphones|Earbuds,Charger|Battery,Wi-Fi|Bluetooth,Password|PIN,Selfie|Portrait,Map|GPS,Compass|Clock,Diary|Notebook,Novel|Comic,Poem|Song,Magazine|Newspaper,Lawyer|Judge,Accountant|Banker,Architect|Engineer,Scientist|Inventor,Journalist|Writer,Photographer|Painter,Mechanic|Plumber,Farmer|Gardener,Soldier|Guard,Detective|Spy,Professor|Tutor,Coach|Referee,Doctor|Surgeon,Pharmacist|Chemist,Magician|Clown,Astronaut|Pilot,Prince|Knight,Witch|Wizard,Vampire|Werewolf,Zombie|Mummy,Mermaid|Fairy,Superman|Batman,Spider-Man|Iron Man,Harry Potter|Percy Jackson,Mario|Luigi,Christmas|Thanksgiving,Diwali|Holi,Easter|Passover,New Year|Birthday,Honeymoon|Vacation,Picnic|Barbecue,Breakfast|Brunch,Lunch|Snack,Perfume|Deodorant,Lipstick|Lip balm,Necklace|Bracelet,Earrings|Nose ring,Wallet|Purse,Backpack|Suitcase,Belt|Tie,Jeans|Shorts,Dress|Skirt,Sneakers|Loafers,Helmet|Cap,Pajamas|Robe,Microwave|Toaster,Blender|Mixer,Freezer|Cooler,Kettle|Coffee maker,Vacuum|Broom,Washing machine|Dishwasher,Fan|Air conditioner,Heater|Fireplace,Stairs|Ladder,Elevator|Escalator,Fountain|Waterfall,Volcano|Geyser,Hurricane|Tornado,Thunder|Lightning,Fog|Mist,Sunrise|Sunset,Moon|Satellite,Comet|Meteor,Gold|Silver,Diamond|Pearl,Paper|Cardboard,Glass|Plastic,Wood|Bamboo,Salt|Sugar,Bitcoin|Stock,Credit card|Debit card,Cash|Check,Exam|Quiz,Homework|Project,School|College,Classroom|Office,Boss|Manager,Interview|Meeting,Resume|Cover letter".split(",").map(x=>x.split("|")),hard:"Jealousy|Envy,Happiness|Joy,Fear|Anxiety,Anger|Frustration,Love|Crush,Friend|Best friend,Lie|Secret,Dream|Nightmare,Memory|Nostalgia,Luck|Fate,Hope|Wish,Pride|Ego,Shy|Introvert,Boredom|Laziness,Courage|Confidence,Trust|Loyalty,Regret|Guilt,Respect|Admiration,Kindness|Generosity,Talent|Skill,Fame|Popularity,Wealth|Luxury,Freedom|Independence,Justice|Law,Peace|Silence,Chaos|Mess,Habit|Routine,Hobby|Passion,Goal|Plan,Idea|Opinion,Rumor|Gossip,Joke|Prank,Advice|Opinion,Promise|Contract,Mistake|Accident,Victory|Success,Failure|Defeat,Beginning|Birth,Ending|Death,Time|Age,Past|History,Future|Destiny,Rhythm|Melody,Echo|Shadow,Reflection|Shadow,Taste|Smell,Hunger|Thirst,Sleep|Nap,Snore|Yawn,Hiccup|Sneeze,Cough|Sneeze,Wink|Blink,Whisper|Murmur,Shout|Scream,Laugh|Smile,Hug|Kiss,Handshake|High five,Applause|Cheer,Tears|Sweat,Blood|Ink,Bone|Skeleton,Heart|Brain,Muscle|Vein,Fingerprint|Signature,Passport|Visa,Border|Wall,Prison|Cage,Bank|Vault,Museum|Archive,Library|Bookstore,Mirror|Window,Puzzle|Riddle,Magic|Illusion,Ghost|Spirit,Angel|Saint,Heaven|Paradise,Hell|Underworld,Myth|Legend,Fairy tale|Fable,Hero|Legend,Monk|Priest,Prophet|Guru,Emperor|Pharaoh,Pyramid|Sphinx,Mummy|Pharaoh,Treasure|Jewel,Map|Clue,Detective|Lawyer,Hacker|Programmer,Virus|Bug,Robot|Android,Algorithm|Recipe,Code|Password,Cloud|Server,Website|App,Download|Upload,Like|Follow,Meme|GIF,Emoji|Sticker,Podcast|Radio,Documentary|Biography,Sequel|Remake,Trailer|Teaser,Director|Producer,Actor|Stunt double,Stage|Studio,Script|Novel,Author|Editor,Chapter|Episode,Season|Series,Statue|Monument,Sculpture|Carving,Mosaic|Collage,Tattoo|Henna,Makeup|Mask,Costume|Uniform,Wig|Beard,Crown|Tiara,Throne|Chair,Shield|Armor,Sword|Dagger,Arrow|Spear,Cannon|Catapult,Knight|Samurai,Ninja|Assassin,Pirate|Viking,Spy|Agent,Volcano|Lava,Glacier|Iceberg,Canyon|Valley,Cave|Tunnel,Swamp|Marsh,Cliff|Ridge,Oasis|Mirage,Tide|Wave,Breeze|Gust,Drizzle|Shower,Hail|Sleet,Dew|Frost,Dusk|Twilight,Dawn|Sunrise,Eclipse|Full moon,Galaxy|Universe,Gravity|Magnetism,Atom|Molecule,Cell|Virus,Fossil|Skeleton,Evolution|Extinction,Telescope|Microscope,Laboratory|Factory,Vaccine|Medicine,Surgery|Therapy,Diet|Fasting,Vegan|Vegetarian,Espresso|Latte,Cappuccino|Mocha,Champagne|Prosecco,Cider|Lemonade,Gelato|Sorbet,Brownie|Fudge,Caramel|Toffee,Syrup|Honey,Vinegar|Lemon juice,Basil|Mint,Cinnamon|Nutmeg,Saffron|Turmeric,Clove|Cardamom,Ginger|Garlic,Masala chai|Kashmiri kahwa,Rasam|Sambar,Upma|Poha,Vada|Bonda,Kheer|Payasam,Ladoo|Barfi,Pani puri|Bhel puri,Hurricane|Typhoon,Crocodile|Komodo dragon,Cheetah|Jaguar,Raven|Crow,Hare|Rabbit,Tortoise|Turtle,Toad|Frog,Moth|Butterfly,Hornet|Wasp,Pony|Foal,Calf|Lamb,Duckling|Chick".split(",").map(x=>x.split("|"))};
+const LVN=["Easy","Medium","Hard"],LVK=["easy","medium","hard"];
+
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("uc_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("uc_"+k,JSON.stringify(v))}catch(e){}}};
+
+function hash(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,r){for(let i=arr.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+
+function makeCode(p,u,w,lv){let s=A[3*Math.floor(Math.random()*8)+lv];for(let i=0;i<2;i++)s+=A[Math.floor(Math.random()*24)];return s+A[p-3]+A[u]+A[w]}
+function parse(code){
+  code=(code||"").toUpperCase().replace(/[^A-Z]/g,"");
+  if(code.length!==6)return null;
+  for(const c of code)if(!A.includes(c))return null;
+  const p=A.indexOf(code[3])+3,u=A.indexOf(code[4]),w=A.indexOf(code[5]),lv=A.indexOf(code[0])%3;
+  if(p>20||!valid(p,u,w))return null;
+  return{code,p,u,w,lv};
+}
+function valid(p,u,w){const imp=u+w,civ=p-imp;return p>=3&&imp>=1&&civ>=2&&civ>imp}
+
+function deal(g,round){
+  const PAIRS=LV[LVK[g.lv]];const order=shuffle(PAIRS.map((_,i)=>i),rng(hash(g.code)));
+  const r=rng(hash(g.code+"#"+round));
+  let [civ,uc]=PAIRS[order[(round-1)%order.length]];
+  if(r()<.5)[civ,uc]=[uc,civ];
+  const roles=[];for(let i=0;i<g.w;i++)roles.push("mw");for(let i=0;i<g.u;i++)roles.push("uc");while(roles.length<g.p)roles.push("civ");
+  shuffle(roles,r);
+  const ok=roles.map((x,i)=>x==="mw"?-1:i).filter(i=>i>=0);
+  return{roles,civ,uc,start:ok[Math.floor(r()*ok.length)]+1};
+}
+
+/* views */
+const views=["home","host","join","play","track"];
+function show(v){views.forEach(x=>$("v-"+x).hidden=x!==v);window.scrollTo(0,0)}
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{store.set("cur",null);show(b.dataset.go)}));
+
+/* host */
+const H=store.get("host",{p:6,u:1,w:1});if(typeof H.w!=="number")H.w=H.w?1:0;if(typeof H.lv!=="number")H.lv=0;
+function drawHost(){
+  $("oP").textContent=H.p;$("oU").textContent=H.u;$("oW").textContent=H.w;
+  $("seg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.l===H.lv));
+  $("lvHint").textContent=[`Everyday words, easier to spot the odd one out (${LV.easy.length} pairs)`,`Closer words, trickier clues (${LV.medium.length} pairs)`,`Very close or abstract words (${LV.hard.length} pairs)`][H.lv];
+  const civ=H.p-H.u-H.w;
+  $("mix").textContent=`${civ} civilian${civ===1?"":"s"}, ${H.u} undercover${H.u===1?"":"s"}, ${H.w} Mr. White${H.w===1?"":"s"}`;
+  const ok=valid(H.p,H.u,H.w);
+  $("hostWarn").textContent=ok?"":"Too many impostors: civilians must outnumber them.";
+  $("create").disabled=!ok;$("create").style.opacity=ok?1:.5;
+}
+document.querySelectorAll(".step button").forEach(b=>b.addEventListener("click",()=>{
+  const k=b.dataset.k,d=+b.dataset.d;
+  if(k==="p")H.p=Math.min(20,Math.max(3,H.p+d));else H[k]=Math.min(9,Math.max(0,H[k]+d));
+  store.set("host",H);drawHost();
+}));
+let hostCode="";
+$("create").addEventListener("click",()=>{
+  hostCode=makeCode(H.p,H.u,H.w,H.lv);
+  $("hostCode").textContent=hostCode;
+  $("hostSum").textContent=LVN[H.lv]+" words · "+$("mix").textContent;
+  $("hostSetup").hidden=true;$("hostDone").hidden=false;
+});
+$("hostNew").addEventListener("click",()=>{$("hostSetup").hidden=false;$("hostDone").hidden=true});
+$("hostPlay").addEventListener("click",()=>{$("codeIn").value=hostCode;show("join");onCode()});
+$("hostTrack").addEventListener("click",()=>openTrack(parse(hostCode),1));
+$("seg").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{H.lv=+b.dataset.l;store.set("host",H);drawHost()}));
+$("goHost").addEventListener("click",()=>{$("hostSetup").hidden=false;$("hostDone").hidden=true;drawHost();show("host")});
+$("goJoin").addEventListener("click",()=>{$("codeIn").value="";onCode();show("join");$("codeIn").focus()});
+
+/* join */
+function onCode(){
+  const raw=$("codeIn").value.toUpperCase().replace(/[^A-Z]/g,"");
+  $("codeIn").value=raw;
+  const g=parse(raw);
+  $("joinWarn").textContent=raw.length===6&&!g?"That code doesn't look right. Check with the host.":"";
+  $("seatBox").hidden=!g;$("joinTrack").hidden=!g;
+  if(g){
+    $("seats").innerHTML=Array.from({length:g.p},(_,i)=>`<button class="seat" data-s="${i+1}">${i+1}</button>`).join("");
+    $("seats").querySelectorAll(".seat").forEach(b=>b.addEventListener("click",()=>openPlay(g,+b.dataset.s,1)));
+  }
+}
+$("codeIn").addEventListener("input",onCode);
+$("joinTrack").addEventListener("click",()=>openTrack(parse($("codeIn").value),1));
+
+/* player */
+let P=null;
+function openPlay(g,seat,round){
+  P={g,seat,round};store.set("cur",{m:"play",code:g.code,seat,round});
+  $("plCode").textContent=g.code;$("plSeat").textContent="Seat "+seat;$("plRound").textContent=LVN[g.lv]+" · Round "+round;
+  const d=deal(g,round),role=d.roles[seat-1];
+  const mw=role==="mw";
+  $("wLbl").textContent=mw?"You are":"Your word";
+  $("wTxt").textContent=mw?"Mr. White":(role==="uc"?d.uc:d.civ);
+  $("wHint").textContent=mw?"You have no word. Listen to the clues and blend in.":"Give clues without saying it. Someone may have a different word…";
+  $("flip").classList.toggle("mw",mw);
+  $("plStart").textContent=`Seat ${d.start} gives the first clue, then go clockwise.`;
+  $("plPrev").hidden=round<=1;
+  hide();show("play");
+}
+function reveal(e){e.preventDefault();$("flip").classList.add("on");$("faceOff").hidden=true;$("faceOn").hidden=false}
+function hide(){$("flip").classList.remove("on");$("faceOff").hidden=false;$("faceOn").hidden=true}
+const f=$("flip");
+f.addEventListener("pointerdown",reveal);["pointerup","pointerleave","pointercancel","blur"].forEach(t=>f.addEventListener(t,hide));
+f.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter")reveal(e)});f.addEventListener("keyup",hide);
+f.addEventListener("contextmenu",e=>e.preventDefault());
+$("plNext").addEventListener("click",()=>openPlay(P.g,P.seat,P.round+1));
+$("plPrev").addEventListener("click",()=>openPlay(P.g,P.seat,Math.max(1,P.round-1)));
+
+/* tracker */
+let T=null;
+function openTrack(g,round){
+  if(!g)return;
+  const saved=store.get("t_"+g.code,{names:[],round,out:[],mwTried:[]});if(!Array.isArray(saved.mwTried))saved.mwTried=[];
+  if(saved.round!==round&&T&&T.g.code===g.code){saved.round=round;saved.out=[];saved.mwTried=[];saved.mwWin=false}
+  T={g,...saved,names:saved.names||[]};
+  saveT();drawTrack();show("track");
+}
+function saveT(){store.set("t_"+T.g.code,{names:T.names,round:T.round,out:T.out,mwTried:T.mwTried,mwWin:!!T.mwWin});store.set("cur",{m:"track",code:T.g.code,round:T.round})}
+const roleTag={civ:'<span class="tag t-civ">Civilian</span>',uc:'<span class="tag t-uc">Undercover</span>',mw:'<span class="tag t-mw">Mr. White</span>'};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function status(d){
+  if(T.mwWin)return"mw";
+  const alive=d.roles.filter((_,i)=>!T.out.includes(i+1));
+  const imp=alive.filter(r=>r!=="civ").length,civ=alive.length-imp;
+  const mwPending=T.out.some(s=>d.roles[s-1]==="mw"&&!T.mwTried.includes(s));
+  if(mwPending)return"guess";
+  if(imp===0)return"civ";
+  if(civ<=1)return"imp";
+  return"";
+}
+function drawTrack(){
+  const d=deal(T.g,T.round);
+  $("trCode").textContent=T.g.code;$("trRound").textContent=LVN[T.g.lv]+" · Round "+T.round;
+  $("trStart").textContent=`Seat ${d.start}${T.names[d.start-1]?" ("+T.names[d.start-1]+")":""} gives the first clue, then go clockwise.`;
+  const st=status(d),over=st&&st!=="guess";
+  $("plist").innerHTML=d.roles.map((r,i)=>{
+    const s=i+1,out=T.out.includes(s);
+    return `<li class="pl${out?" out":""}"><span class="n">${s}</span><input data-n="${s}" value="${esc(T.names[i]||"")}" placeholder="Name" aria-label="Name for seat ${s}">${out||over?roleTag[r]:`<button data-o="${s}"${st?" disabled":""}>Out</button>`}</li>`;
+  }).join("");
+  $("plist").querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{T.names[+inp.dataset.n-1]=inp.value.slice(0,24);saveT()}));
+  $("plist").querySelectorAll("[data-o]").forEach(b=>b.addEventListener("click",()=>{T.out.push(+b.dataset.o);saveT();drawTrack()}));
+  $("mwBox").hidden=st!=="guess";if(st==="guess"){const s=T.out.find(x=>d.roles[x-1]==="mw"&&!T.mwTried.includes(x));$("mwHead").textContent=`Seat ${s}${T.names[s-1]?" ("+T.names[s-1]+")":""} was a Mr. White!`}$("guessMsg").textContent="";$("guessIn").value="";
+  $("winBox").hidden=!over;
+  if(over){
+    $("winTxt").textContent=st==="civ"?"Civilians win!":st==="mw"?"Mr. White wins!":"The impostors win!";
+    $("winWords").textContent=`Civilian word: ${d.civ}. Undercover word: ${d.uc}.`;
+  }
+  $("trUndo").hidden=!T.out.length;
+}
+function norm(s){return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,"")}
+$("guessGo").addEventListener("click",()=>{
+  const g=$("guessIn").value.trim();if(!g)return;
+  const d=deal(T.g,T.round);
+  const s=T.out.find(x=>d.roles[x-1]==="mw"&&!T.mwTried.includes(x));T.mwTried.push(s);T.mwWin=norm(g)===norm(d.civ);
+  saveT();drawTrack();
+});
+$("trUndo").addEventListener("click",()=>{
+  const s=T.out.pop();const d=deal(T.g,T.round);
+  if(d.roles[s-1]==="mw"){T.mwTried=T.mwTried.filter(x=>x!==s);T.mwWin=false}
+  saveT();drawTrack();
+});
+$("trNext").addEventListener("click",()=>{T.round++;T.out=[];T.mwTried=[];T.mwWin=false;saveT();drawTrack()});
+
+/* resume */
+const cur=store.get("cur",null);
+if(cur){const g=parse(cur.code);if(g){if(cur.m==="play")openPlay(g,cur.seat,cur.round);else openTrack(g,cur.round)}}
+drawHost();
+}
+</script>
+</body>
+</html>
