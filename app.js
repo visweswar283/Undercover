@@ -62,7 +62,7 @@ const minPlayers = (u, w) => { const i = u + w; return i + Math.max(i + 1, 2); }
 if (ses && ses.mode === "host" && !g) { ses = null; S.del("session"); }
 if (ses && ses.mode === "player") { st = S.get("pstate", null); priv = S.get("ppriv", null); }
 
-function show(v) { view = v; ["home", "setup", "join", "game"].forEach(x => $("v-" + x).hidden = x !== v); window.scrollTo(0, 0); render(); }
+function show(v) { view = v; document.querySelectorAll('section[id^="v-"]').forEach(x => x.hidden = x.id !== "v-" + v); window.scrollTo(0, 0); render(); }
 document.querySelectorAll("[data-home]").forEach(b => b.addEventListener("click", () => show("home")));
 
 /* ---------- host ---------- */
@@ -379,6 +379,7 @@ function roundsHtml(h) {
 }
 
 function renderHome() {
+  if (window.UCOFF) UCOFF.home();
   $("resume").hidden = !ses;
   if (ses) {
     $("resTitle").textContent = `Game ${ses.code} is still on`;
@@ -393,6 +394,7 @@ function renderHome() {
   }
 }
 
+window.UC = { show, S, esc, rolesEditor, confirmBox, roundsHtml, TAG, initial, pairsFor, quit, hasSession: () => !!ses, archiveRaw: v => S.set("last", v) };
 /* ---------- start-up ---------- */
 if (ses) {
   if (ses.mode === "host") { snaps = S.get("snaps", []); st = G.publicState(g); priv = G.privateFor(g, ses.id); hostConnect(); }

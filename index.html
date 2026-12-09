@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Undercover &amp; Mr. White</title>
 <meta name="description" content="Play Undercover and Mr. White with friends, each on their own phone.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#e8392b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Undercover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +85,14 @@ details li{margin:6px 0}
         <li>Points: winning Civilians 2, Undercover 10, Mr. White 6.</li>
       </ol>
     </details>
+  </div>
+  <div class="card" id="offCard">
+    <h2>No internet? Play offline</h2>
+    <p class="muted" style="margin:6px 0 0">For flights: each phone works out its own word from a code. Use a Bluetooth chat app like Bitchat for clues and votes.</p>
+    <div class="banner" id="offResume" hidden style="margin-top:12px"><b id="offResT"></b><button class="btn" id="offResGo">Back to the offline game</button></div>
+    <button class="btn red" id="goOffHost">Host offline game</button>
+    <button class="btn" id="goOffJoin">Join offline game</button>
+    <p class="muted" id="offReady" style="margin:12px 0 0"></p>
   </div>
   <div class="card" id="last" hidden>
     <h2>Last game</h2>
@@ -233,6 +247,105 @@ details li{margin:6px 0}
 .dlg .card{width:100%;max-width:520px;margin:0;max-height:92vh;overflow:auto}
 @media(min-width:600px){.dlg{place-items:center}}
 </style>
+<!-- OFFLINE: host setup -->
+<section id="v-ohost" hidden>
+  <div class="top"><button class="back" data-home>← Home</button><b>Offline game</b><span></span></div>
+  <div class="card">
+    <div class="row" style="border-top:0"><div><b>Players</b><div class="muted">Everyone, you included</div></div><div class="step"><button type="button" id="oNm" aria-label="Fewer players">−</button><output id="oN">5</output><button type="button" id="oNp" aria-label="More players">+</button></div></div>
+    <div id="oRoles"></div>
+    <b style="display:block;margin-top:14px">Names</b>
+    <div class="muted">Number 1 is you. These go in the message you paste into the chat.</div>
+    <div id="oNames"></div>
+    <p class="warn" id="oWarn"></p>
+    <button class="btn red" id="oCreate">Create offline game</button>
+  </div>
+</section>
+
+<!-- OFFLINE: join -->
+<section id="v-ojoin" hidden>
+  <div class="top"><button class="back" data-home>← Home</button><b>Join offline</b><span></span></div>
+  <div class="card">
+    <label><b>Game code from the chat</b><input class="txt" id="oCodeIn" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="7 letters"></label>
+    <p class="warn" id="oJoinWarn"></p>
+    <div id="oSeatBox" hidden>
+      <b>Your number</b><div class="muted">From the host's message in the chat.</div>
+      <div class="seats" id="oSeats"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;margin-top:10px}
+.seat{min-height:56px;border-radius:14px;border:2px solid var(--line);background:transparent;color:var(--ink);font:400 22px "Archivo Black",sans-serif;cursor:pointer}
+.order{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.order span{border-radius:10px;padding:6px 10px;background:var(--line);font-weight:700;font-size:15px}
+.order span.me{background:var(--red);color:var(--on)}
+.msg{white-space:pre-wrap;background:var(--line);border-radius:14px;padding:12px;font-size:14px;margin-top:10px;user-select:text;-webkit-user-select:text}
+.names input{margin-top:8px}
+.rnd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:var(--on)}
+.rnd button{min-height:44px;min-width:44px;border-radius:12px;border:0;background:rgba(255,255,255,.18);color:var(--on);font:700 15px Rubik,sans-serif;padding:0 14px;cursor:pointer}
+.rnd b{font-family:"Archivo Black",sans-serif;font-weight:400;font-size:20px}
+</style>
+
+<!-- OFFLINE: player card -->
+<section id="v-oplay" hidden>
+  <div class="top"><button class="back" data-home>← Home</button><b id="opCode"></b><span id="opSeat" style="font-weight:500"></span></div>
+  <div class="rnd"><button id="opPrev" aria-label="Previous round">◀</button><b id="opRound"></b><button id="opNext">Next round ▶</button></div>
+  <button class="flip ocard" id="opFlip" aria-label="Press and hold to see your word">
+    <span class="pat"></span>
+    <span class="face off"><span style="font-size:15px;opacity:.75">Hide your screen, then</span><span class="big" style="font-size:28px">Press &amp; hold to see your word</span></span>
+    <span class="face on" hidden><span class="lbl" style="font-size:15px"></span><span class="word"></span><span class="hint" style="font-size:14px;max-width:28ch"></span></span>
+  </button>
+  <div class="card">
+    <b>Clue order this round</b>
+    <div class="order" id="opOrder"></div>
+    <p class="muted" style="margin:10px 0 0">Type your clue in the chat when it's your turn. Match the round number with the host's messages. If you're voted out as Mr. White, post one guess for the civilians' word in the chat.</p>
+  </div>
+  <div class="card"><button class="btn ghost" id="opLeave">Leave game</button></div>
+</section>
+
+<!-- OFFLINE: host tracker -->
+<section id="v-otrack" hidden>
+  <div class="top"><button class="back" data-home>← Home</button><b id="otCode"></b><span class="muted" style="color:var(--on)">Offline</span></div>
+  <div class="card" id="otInvite">
+    <p class="muted" style="margin:0;text-align:center">Offline code</p>
+    <p class="code" id="otBig" style="font-size:clamp(36px,12vw,52px)"></p>
+    <button class="btn red" id="otCopyInvite">Copy invite for the chat</button>
+    <button class="btn ghost" id="otEdit">Change players or roles (new code)</button>
+  </div>
+  <div class="rnd"><span></span><b id="otRound"></b><span></span></div>
+  <div class="banner" id="otWin" hidden><h2 id="otWinT"></h2><p id="otWords" style="margin:6px 0 0"></p></div>
+  <button class="flip ocard" id="otFlip" aria-label="Press and hold to see your word">
+    <span class="pat"></span>
+    <span class="face off"><span style="font-size:15px;opacity:.75">Your card, number 1</span><span class="big" style="font-size:28px">Press &amp; hold to see your word</span></span>
+    <span class="face on" hidden><span class="lbl" style="font-size:15px"></span><span class="word"></span><span class="hint" style="font-size:14px;max-width:28ch"></span></span>
+  </button>
+  <div class="banner" id="otGuess" hidden>
+    <h2 id="otGuessT"></h2>
+    <p style="margin:6px 0 0">Wait for their guess in the chat, then type it here.</p>
+    <input class="txt" id="otGuessIn" autocomplete="off" placeholder="Their guess">
+    <button class="btn" id="otGuessGo">Check guess</button>
+    <button class="btn ghost" id="otGuessSkip">No guess</button>
+  </div>
+  <div class="card" id="otMsgCard">
+    <b>Message for the chat</b>
+    <div class="msg" id="otMsg"></div>
+    <button class="btn red" id="otCopy">Copy message</button>
+  </div>
+  <div class="card">
+    <h2 id="otPlTitle">Players</h2>
+    <div class="muted" id="otHint"></div>
+    <ul class="plist" id="otList"></ul>
+    <button class="btn ghost" id="otUndo" hidden>Undo last action</button>
+    <button class="btn red" id="otStart">Start round 1</button>
+  </div>
+  <div class="card" id="otScores" hidden>
+    <h2>Scores</h2><div id="otScoreList"></div>
+    <details><summary>Round history</summary><ul class="hist" id="otHist"></ul></details>
+  </div>
+  <div class="card"><button class="btn ghost" id="otEnd">End game</button></div>
+</section>
+
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
   <div class="card">
     <h2 id="dlgT">Roles</h2>
@@ -256,5 +369,6 @@ details li{margin:6px 0}
 <script src="words.js"></script>
 <script src="logic.js"></script>
 <script src="app.js"></script>
+<script src="offline.js"></script>
 </body>
 </html>

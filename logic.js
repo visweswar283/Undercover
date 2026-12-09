@@ -65,7 +65,7 @@
   }
 
   /* pair: [civWord, ucWord]. Returns false if the role mix doesn't fit the players present. */
-  function startRound(g, pair) {
+  function startRound(g, pair, preset) {
     if (g.phase === "play" || g.phase === "ended") return false;
     g.players = g.players.filter(p => !p.left);
     const ids = g.players.map(p => p.id), { u, w } = g.settings;
@@ -74,9 +74,10 @@
     while (roles.length < ids.length) roles.push("civ");
     shuffle(roles);
     const map = {}, alive = {}; ids.forEach((id, i) => { map[id] = roles[i]; alive[id] = true; });
+    if (preset) Object.assign(map, preset.roles);
     const canStart = ids.filter(id => map[id] !== "mw");
     g.round++;
-    g.cur = { n: g.round, lv: g.settings.lv, civ: pair[0], uc: pair[1], roles: map, alive, out: [], starter: canStart[rnd(canStart.length)], pending: null, guesses: [], winner: null };
+    g.cur = { n: g.round, lv: g.settings.lv, civ: pair[0], uc: pair[1], roles: map, alive, out: [], starter: preset ? preset.starter : canStart[rnd(canStart.length)], pending: null, guesses: [], winner: null };
     g.phase = "play"; return bump(g);
   }
 
@@ -152,5 +153,37 @@
     return { round: c.n, mw: r === "mw", word: r === "mw" ? null : (r === "uc" ? c.uc : c.civ) };
   }
 
-  root.UCG = { LEVELS, LEVEL_NAMES, POINTS, ROLE_NAMES, validRoles, suggestRoles, pickPair, newGame, addPlayer, kick, leave, startRound, eliminate, guess, setRoles, endGame, publicState, privateFor, norm, cleanName, activePlayers };
+  /* ---- Offline games: every phone derives the same deal from a 7-letter code, no network. ----
+     Code letters: [players-3][undercovers][mr whites][level*2+ucGuess][seed x3] */
+  const AL = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  function hash(s) { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
+  function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function shuffleWith(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function offlineCode(o) {
+    let s = AL[o.n - 3] + AL[o.u] + AL[o.w] + AL[o.lv * 2 + (o.ucGuess ? 1 : 0)];
+    for (let i = 0; i < 3; i++) s += AL[rnd(24)];
+    return s;
+  }
+  function parseOffline(code) {
+    code = String(code || "").toUpperCase().replace(/[^A-Z]/g, "");
+    if (code.length !== 7 || [...code].some(c => !AL.includes(c))) return null;
+    const n = AL.indexOf(code[0]) + 3, u = AL.indexOf(code[1]), w = AL.indexOf(code[2]), x = AL.indexOf(code[3]);
+    if (n > 20 || u > 9 || w > 9 || x > 5 || !validRoles(n, u, w)) return null;
+    return { code, n, u, w, lv: x >> 1, ucGuess: !!(x & 1) };
+  }
+  /* seats are 1..n. Words don't repeat within a game (seeded order through the level's pairs). */
+  function offlineDeal(o, round, pairCount) {
+    const perm = shuffleWith([...Array(pairCount).keys()], seeded(hash(o.code)));
+    const r = seeded(hash(o.code + "#" + round));
+    const idx = perm[(round - 1) % pairCount], swap = r() < .5;
+    const roles = []; for (let i = 0; i < o.w; i++) roles.push("mw"); for (let i = 0; i < o.u; i++) roles.push("uc");
+    while (roles.length < o.n) roles.push("civ");
+    shuffleWith(roles, r);
+    const ok = roles.map((x, i) => x === "mw" ? 0 : i + 1).filter(Boolean);
+    const starter = ok[Math.floor(r() * ok.length)];
+    const order = []; for (let i = 0; i < o.n; i++) order.push((starter - 1 + i) % o.n + 1);
+    return { roles, idx, swap, starter, order };
+  }
+
+  root.UCG = { offlineCode, parseOffline, offlineDeal, LEVELS, LEVEL_NAMES, POINTS, ROLE_NAMES, validRoles, suggestRoles, pickPair, newGame, addPlayer, kick, leave, startRound, eliminate, guess, setRoles, endGame, publicState, privateFor, norm, cleanName, activePlayers };
 })(typeof module !== "undefined" ? (module.exports = {}, Object.assign(module.exports, { crypto: globalThis.crypto }), module.exports) : window);
